@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>重置密码 · AI 心意管家</title>
+    <style>
+      :root {
+        --paper: #f5f8f4;
+        --surface: #ffffff;
+        --sage: #dce9e2;
+        --pine: #173f36;
+        --ink: #1d2b26;
+        --muted: #68776f;
+        --line: #cbd9d1;
+        --input-border: #c8d6cd;
+        --danger: #8a5d55;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 28px 16px;
+        min-height: 100vh;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+        font-size: 14px;
+        line-height: 22px;
+      }
+      .card {
+        max-width: 460px;
+        margin: 0 auto;
+        padding: 28px 24px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        color: var(--pine);
+        font-family: 'KaiTi', 'STKaiti', 'Kaiti SC', serif;
+        font-size: 28px;
+        line-height: 38px;
+        font-weight: 700;
+      }
+      .subtitle {
+        margin: 0 0 22px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 19px;
+      }
+      label {
+        display: block;
+        margin: 14px 0 6px;
+        font-size: 12px;
+        color: var(--ink);
+      }
+      input {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 1px solid var(--input-border);
+        border-radius: 4px;
+        font: inherit;
+        color: var(--ink);
+        background: var(--surface);
+      }
+      input:focus {
+        outline: 2px solid rgba(23, 63, 54, 0.25);
+        border-color: var(--pine);
+      }
+      .hint {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 18px;
+      }
+      button {
+        width: 100%;
+        min-height: 46px;
+        margin-top: 20px;
+        border: 1px solid var(--pine);
+        border-radius: 5px;
+        background: var(--pine);
+        color: #ffffff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .message {
+        margin: 0 0 14px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: var(--sage);
+        color: #355348;
+        font-size: 12px;
+        line-height: 19px;
+      }
+      .message.error {
+        border-color: var(--danger);
+        background: #f8efec;
+        color: var(--danger);
+      }
+      .hidden {
+        display: none;
+      }
+      .account {
+        margin: 0 0 14px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .account strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .footer {
+        margin-top: 20px;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 18px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>重置密码</h1>
+      <p class="subtitle">AI 心意管家 · 设置新的登录密码</p>
+
+      <div id="message" class="message hidden" role="alert"></div>
+
+      <section id="loading" class="account">正在验证重置链接…</section>
+
+      <form id="reset-form" class="hidden" novalidate>
+        <p class="account">正在为 <strong id="account-email"></strong> 设置新密码。</p>
+        <label for="password">新密码</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          placeholder="至少 8 位，含字母和数字"
+        />
+        <label for="confirm-password">确认新密码</label>
+        <input
+          id="confirm-password"
+          name="confirm-password"
+          type="password"
+          autocomplete="new-password"
+          placeholder="再次输入新密码"
+        />
+        <p class="hint">密码至少 8 位，且同时包含字母和数字。密码只提交给 Supabase，本页面不保存。</p>
+        <button id="submit-button" type="submit">设置新密码</button>
+      </form>
+
+      <section id="success" class="hidden">
+        <div class="message">
+          密码已重置成功。请返回「AI 心意管家」App，在账号登录页使用 <strong id="success-email"></strong>
+          和新密码登录。
+        </div>
+      </section>
+
+      <section id="expired" class="hidden">
+        <div class="message error">
+          重置链接无效或已过期。请返回「AI 心意管家」App，在账号登录页重新点击「忘记密码」获取新的重置邮件。
+        </div>
+      </section>
+
+      <p class="footer">本页面由 GitHub Pages 公网静态托管，只使用 Supabase 公开客户端配置完成密码更新。</p>
+    </main>
+
+    <script>
+      // 部署时由构建脚本替换为真实值；anon key 是公开客户端密钥，可安全出现在静态页面中。
+      var SUPABASE_URL = 'https://ektwnminqrfvemkozucj.supabase.co';
+      var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrdHdubWlucXJmdmVta296dWNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0ODYzMjcsImV4cCI6MjExMzA2MjMyN30.UQw_TbhLv7m_6Zvce-TcvKttN35zhtytd783W0uhjsQ';
+
+      var messageEl = document.getElementById('message');
+      var loadingEl = document.getElementById('loading');
+      var formEl = document.getElementById('reset-form');
+      var expiredEl = document.getElementById('expired');
+      var successEl = document.getElementById('success');
+      var emailEl = document.getElementById('account-email');
+      var successEmailEl = document.getElementById('success-email');
+      var passwordEl = document.getElementById('password');
+      var confirmEl = document.getElementById('confirm-password');
+      var submitButton = document.getElementById('submit-button');
+
+      var accessToken = null;
+
+      function showMessage(text, isError) {
+        messageEl.textContent = text;
+        messageEl.className = isError ? 'message error' : 'message';
+      }
+
+      function clearMessage() {
+        messageEl.textContent = '';
+        messageEl.className = 'message hidden';
+      }
+
+      function showExpired() {
+        loadingEl.classList.add('hidden');
+        formEl.classList.add('hidden');
+        successEl.classList.add('hidden');
+        expiredEl.classList.remove('hidden');
+      }
+
+      function validatePassword(password) {
+        if (password.length < 8) return '密码至少需要 8 位字符。';
+        if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+          return '密码需要同时包含字母和数字。';
+        }
+        return null;
+      }
+
+      function mapServerError(status, payload) {
+        var raw =
+          (payload && (payload.msg || payload.error_description || payload.message || payload.error)) || '';
+        var text = String(raw);
+        var lower = text.toLowerCase();
+        if (status === 429 || lower.indexOf('rate limit') !== -1) {
+          return '操作过于频繁，请稍后再试。';
+        }
+        if (lower.indexOf('should be different') !== -1) {
+          return '新密码不能与旧密码相同，请换一个密码。';
+        }
+        if (lower.indexOf('weak') !== -1 || lower.indexOf('password strength') !== -1) {
+          return '密码强度不足，请使用同时包含字母和数字的密码。';
+        }
+        if (lower.indexOf('at least') !== -1 || lower.indexOf('too short') !== -1) {
+          return '密码至少需要 8 位字符。';
+        }
+        if (status === 401 || lower.indexOf('expired') !== -1 || lower.indexOf('invalid') !== -1) {
+          return '重置链接无效或已过期，请返回 App 重新发起忘记密码。';
+        }
+        return text || '设置新密码失败，请稍后重试。';
+      }
+
+      async function verifyRecoveryToken() {
+        if (!SUPABASE_URL || SUPABASE_URL.indexOf('__SUPABASE_URL__') !== -1) {
+          throw new Error('页面尚未完成部署配置。');
+        }
+        var response = await fetch(SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/user', {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: 'Bearer ' + accessToken,
+          },
+        });
+        if (!response.ok) {
+          throw new Error('invalid token');
+        }
+        var data = await response.json();
+        return data.email || '';
+      }
+
+      async function init() {
+        var hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
+        var queryParams = new URLSearchParams(location.search);
+
+        var errorCode =
+          hashParams.get('error_code') ||
+          queryParams.get('error_code') ||
+          hashParams.get('error') ||
+          queryParams.get('error');
+        accessToken = hashParams.get('access_token') || queryParams.get('access_token') || null;
+
+        if (errorCode || !accessToken) {
+          showExpired();
+          return;
+        }
+
+        try {
+          var email = await verifyRecoveryToken();
+          emailEl.textContent = email || '当前账号';
+          successEmailEl.textContent = email || '当前账号';
+          loadingEl.classList.add('hidden');
+          formEl.classList.remove('hidden');
+        } catch (error) {
+          showExpired();
+        }
+      }
+
+      formEl.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        clearMessage();
+
+        var password = passwordEl.value;
+        var confirmPassword = confirmEl.value;
+        var validationError = validatePassword(password);
+        if (validationError) {
+          showMessage(validationError, true);
+          return;
+        }
+        if (password !== confirmPassword) {
+          showMessage('两次输入的密码不一致，请重新确认。', true);
+          return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = '提交中…';
+        try {
+          var response = await fetch(SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/user', {
+            method: 'PUT',
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: 'Bearer ' + accessToken,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ password: password }),
+          });
+          var payload = null;
+          try {
+            payload = await response.json();
+          } catch (parseError) {
+            payload = null;
+          }
+          if (!response.ok) {
+            showMessage(mapServerError(response.status, payload), true);
+            submitButton.disabled = false;
+            submitButton.textContent = '设置新密码';
+            return;
+          }
+          // 成功后清除地址栏中的恢复令牌，避免留在浏览历史里。
+          if (history.replaceState) {
+            history.replaceState(null, '', location.pathname);
+          }
+          passwordEl.value = '';
+          confirmEl.value = '';
+          clearMessage();
+          formEl.classList.add('hidden');
+          successEl.classList.remove('hidden');
+        } catch (networkError) {
+          showMessage('网络连接失败，请检查网络后重试。', true);
+          submitButton.disabled = false;
+          submitButton.textContent = '设置新密码';
+        }
+      });
+
+      init();
+    </script>
+  </body>
+</html>
